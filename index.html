@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project_2 - DeskOS</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="security.js"></script>
+    <script src="dock.js"></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="projectstyles.css">
+</head>
+<body>
+
+    <div class="background-image"></div>
+    
+    <div id="toast-container"></div>
+
+    <div id="custom-confirm-modal" class="login-overlay hidden" style="z-index: 20000;">
+        <div class="login-card" style="max-width: 350px;">
+            <h3 id="confirm-title" style="margin-bottom: 15px;">Are you sure?</h3>
+            <p id="confirm-desc" style="margin-bottom: 20px; color: rgba(255,255,255,0.7); font-size: 14px;"></p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button id="confirm-yes-btn" class="secondary-btn" style="background: rgba(231, 76, 60, 0.2); border: 1px solid #e74c3c; color: #e74c3c;">Yes</button>
+                <button id="confirm-no-btn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="file-upload-modal" class="login-overlay hidden" style="z-index: 20000;">
+        <div class="login-card" style="max-width: 400px;">
+            <h3 style="margin-bottom: 15px;">Share a File</h3>
+            
+            <div class="input-group">
+                <label>Select File</label>
+                <input type="file" id="share-file-input">
+            </div>
+
+            <div class="input-group">
+                <label>Send To</label>
+                <select id="share-file-recipient" style="width: 100%; padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white;">
+                    <option value="public">🌍 Everyone (Public)</option>
+                    </select>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 15px;">
+                <button id="confirm-upload-btn" class="save-btn">Upload</button>
+                <button id="cancel-upload-btn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-edit-modal" class="login-overlay hidden" style="z-index: 20000;">
+        <div class="login-card" style="max-width: 400px;">
+            <h3 style="margin-bottom: 15px;">Edit User</h3>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="admin-edit-username" placeholder="Username">
+            </div>
+            <div class="input-group">
+                <label>Email (Login & Profile)</label>
+                <input type="email" id="admin-edit-email" placeholder="New Email">
+            </div>
+            <div class="input-group">
+                <label>New Password</label>
+                <input type="password" id="admin-edit-password" placeholder="Leave empty to keep current">
+            </div>
+            <p style="font-size: 11px; color: #f1c40f; margin-bottom: 15px;">
+                <i class="fa-solid fa-triangle-exclamation"></i> Note: Updating email/password uses Admin Database Functions.
+            </p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button id="admin-save-user-btn" class="save-btn">Save Changes</button>
+                <button id="admin-cancel-user-btn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="custom-edit-modal" class="login-overlay hidden" style="z-index: 20000;">
+        <div class="login-card" style="max-width: 400px;">
+            <h3 data-i18n="edit_msg" style="margin-bottom: 15px;">Edit Message</h3>
+            <input type="text" id="custom-edit-input" style="width: 100%; padding: 12px; margin-bottom: 20px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; outline: none;">
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button id="edit-save-btn" class="secondary-btn" style="background: rgba(52, 152, 219, 0.2); border: 1px solid #3498db; color: #3498db;" data-i18n="save">Save</button>
+                <button id="edit-cancel-btn" class="secondary-btn" data-i18n="cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="language-modal" class="login-overlay hidden" style="z-index: 10001;">
+        <div class="login-card" style="max-width: 300px; display: flex; flex-direction: column; max-height: 80vh;">
+            <h3 data-i18n="select_lang" style="margin-bottom: 20px; flex-shrink: 0;">Select Language</h3>
+            
+            <div class="no-scrollbar" style="display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex-grow: 1; padding-right: 5px; margin-bottom: 15px;">
+                <button class="secondary-btn lang-option" data-lang="en">🇺🇸 English</button>
+                <button class="secondary-btn lang-option" data-lang="nl">🇳🇱 Nederlands</button>
+                <button class="secondary-btn lang-option" data-lang="zh">🇨🇳 中文 (Chinese)</button>
+                <button class="secondary-btn lang-option" data-lang="ja">🇯🇵 日本語 (Japanese)</button>
+                <button class="secondary-btn lang-option" data-lang="de">🇩🇪 Deutsch (German)</button>
+                <button class="secondary-btn lang-option" data-lang="fr">🇫🇷 Français (French)</button>
+                <button class="secondary-btn lang-option" data-lang="es">🇪🇸 Español (Spanish)</button>
+            </div>
+
+            <button id="close-lang-btn" class="secondary-btn" style="margin-top: 0; opacity: 0.7; flex-shrink: 0;" data-i18n="close">Close</button>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="login-overlay hidden">
+        <div class="login-card settings-card">
+            <div class="settings-header">
+                <h2 data-i18n="user_settings">User Settings</h2>
+                <button id="close-settings-btn" class="close-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="settings-body">
+                <div class="pfp-section">
+                    <img id="settings-pfp-preview" src="" alt="Avatar">
+                    <div class="pfp-inputs">
+                        <label data-i18n="profile_picture">Profile Picture</label>
+                        <input type="file" id="pfp-upload-input" accept="image/*" style="display: none;">
+                        <button id="upload-pfp-btn" class="secondary-btn" style="width: 100%; margin-bottom: 8px;">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> <span data-i18n="upload_pc">Upload from PC</span>
+                        </button>
+                        <div style="text-align: center; font-size: 11px; opacity: 0.5; margin-bottom: 5px;" data-i18n="or_paste_url">OR PASTE URL</div>
+                        <input type="text" id="set-avatar-url" placeholder="https://example.com/image.png">
+                    </div>
+                </div>
+                <hr class="settings-divider">
+                <div class="input-group">
+                    <label data-i18n="username">Username</label>
+                    <input type="text" id="set-username" placeholder="Username">
+                </div>
+                <div class="input-group">
+                    <label data-i18n="email">Email Address</label>
+                    <input type="email" id="set-email" placeholder="New Email">
+                </div>
+                <div class="input-group">
+                    <label data-i18n="new_password">New Password (Optional)</label>
+                    <input type="password" id="set-password" placeholder="Leave empty to keep current">
+                </div>
+                <button id="save-settings-btn" class="save-btn" data-i18n="save_changes">Save Changes</button>
+                <p id="settings-msg" class="error-msg" style="display:none;"></p>
+                </div>
+        </div>
+    </div>
+
+    <div id="pending-screen" class="login-overlay hidden">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fa-solid fa-clock" style="font-size: 40px; color: #f1c40f; margin-bottom: 15px;"></i>
+                <h2>Access Pending</h2>
+                <p>Your account is waiting for admin approval.</p>
+            </div>
+            <button id="pending-back-btn" class="secondary-btn">Back to Login</button>
+        </div>
+    </div>
+
+    <div id="paused-screen" class="login-overlay hidden">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fa-solid fa-ban" style="font-size: 40px; color: #e74c3c; margin-bottom: 15px;"></i>
+                <h2 style="color: #e74c3c;">Account Suspended</h2>
+                <p>Your account has been paused by an administrator.</p>
+            </div>
+            <button id="paused-ack-btn" class="secondary-btn">Back to Login</button>
+        </div>
+    </div>
+
+    <div id="calendar-modal" class="login-overlay hidden" style="z-index: 15000;">
+        <div class="login-card">
+            <div class="calendar-header">
+                <button id="prev-month-btn" class="cal-nav-btn"><i class="fa-solid fa-chevron-left"></i></button>
+                <h3 id="calendar-month-year"></h3>
+                <button id="next-month-btn" class="cal-nav-btn"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+            
+            <div class="calendar-grid" id="calendar-days-container">
+                </div>
+
+            <div class="selected-date-view hidden" id="event-section">
+                <h4 id="selected-date-title" style="margin-bottom:10px; font-size:14px; color:#3498db;"></h4>
+                <ul id="calendar-event-list" class="event-list"></ul>
+                <div id="add-event-form">
+                    <input type="text" id="new-event-input" placeholder="Add plan..." style="flex:1; padding:8px; border-radius:8px; border:none; outline:none; background:rgba(255,255,255,0.1); color:white;">
+                    <button id="add-event-btn" class="secondary-btn" style="margin:0; width:auto; padding:0 15px;"><i class="fa-solid fa-plus"></i></button>
+                </div>
+            </div>
+            <button id="close-calendar-btn" class="secondary-btn" style="margin-top: 15px;">Close</button>
+        </div>
+    </div>
+
+    <div id="login-screen" class="login-overlay">
+        <div class="login-card">
+            <div id="login-form">
+                <div class="login-header"><h2 data-i18n="welcome_back">Welcome Back</h2><p data-i18n="login_subtitle">Login to access dashboard</p></div>
+                <div class="login-body">
+                    <input type="text" id="login-input" placeholder="Email Address">
+                    <input type="password" id="login-pass" placeholder="Password">
+                    <button id="login-btn"><span data-i18n="login">Login</span> <i class="fa-solid fa-arrow-right"></i></button>
+                    <p class="toggle-text"><span data-i18n="no_account">No account?</span> <span id="show-register" data-i18n="register">Register</span></p>
+                    <p id="login-error" class="error-msg"></p>
+                </div>
+            </div>
+            <div id="register-form" class="hidden">
+                <div class="login-header"><h2 data-i18n="create_account">Create Account</h2><p data-i18n="register_subtitle">Register & confirm email</p></div>
+                <div class="login-body">
+                    <input type="text" id="reg-user" placeholder="Username">
+                    <input type="email" id="reg-email" placeholder="Email Address">
+                    <input type="password" id="reg-pass" placeholder="Password">
+                    <input type="password" id="reg-confirm" placeholder="Confirm Password">
+                    <button id="register-btn"><span data-i18n="register">Register</span> <i class="fa-solid fa-user-plus"></i></button>
+                    <p class="toggle-text"><span data-i18n="have_account">Have account?</span> <span id="show-login" data-i18n="login">Login</span></p>
+                    <p id="reg-error" class="error-msg"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-dashboard fade-in-up">
+        
+        <div class="search-container">
+            <div class="search-box">
+                <i class="fa-brands fa-google" style="font-size: 20px;"></i>
+                <input type="text" id="search-input" placeholder="Search Google...">
+                <button class="search-btn"><i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <main class="grid-container">
+            
+            <div class="grid-column" id="col-1">
+                <div class="card" id="card-profile" draggable="true">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-user" style="color:#9b59b6; margin-right:8px;"></i> <span data-i18n="profile">Profile</span></h3>
+                    </div>
+                    <div class="card-content profile-content">
+                        <div class="profile-info">
+                            <img id="widget-pfp" src="" class="profile-pfp-large" style="display:none;">
+                            <i id="widget-default-icon" class="fa-solid fa-user-circle profile-default-icon"></i>
+                            <h3 id="widget-username">User</h3>
+                        </div>
+                        <div class="profile-actions">
+                            <button id="widget-settings-btn" class="profile-action-btn" title="Settings"><i class="fa-solid fa-gear"></i></button>
+                            <button id="widget-lang-btn" class="profile-action-btn" title="Language"><i class="fa-solid fa-language"></i></button>
+                            <button id="widget-logout-btn" class="profile-action-btn logout" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card head-admin-card hidden" id="card-head-admin" draggable="true">
+                    <div class="card-header"><h3><i class="fa-solid fa-crown" style="color:#f1c40f; margin-right:8px;"></i> <span data-i18n="roles">Roles</span></h3></div>
+                    <div class="card-content"><ul id="head-admin-list" class="request-list"></ul></div>
+                </div>
+                <div class="card admin-card hidden" id="card-admin" draggable="true">
+                    <div class="card-header"><h3><i class="fa-solid fa-shield-halved" style="margin-right:8px;"></i> <span data-i18n="requests">Requests</span></h3></div>
+                    <div class="card-content"><ul id="admin-request-list" class="request-list"></ul></div>
+                </div>
+                <div class="card admin-card hidden" id="card-muted" draggable="true">
+                    <div class="card-header"><h3><i class="fa-solid fa-users-gear" style="margin-right:8px;"></i> <span data-i18n="user_management">User Management</span></h3></div>
+                    <div class="card-content"><ul id="muted-users-list" class="request-list"></ul></div>
+                </div>
+                
+                <div class="card clock-card" id="card-clock" draggable="true" style="cursor: pointer;">
+                    <div class="clock-content">
+                        <div id="digital-clock" class="digital-clock">00:00:00</div>
+                        <div id="date-display" class="date-display">...</div>
+                    </div>
+                </div>
+
+                <div class="card" id="card-gezond" draggable="true">
+                    <div class="card-header"><h3><i class="fa-solid fa-heart-pulse" style="color:#e74c3c; margin-right:8px;"></i> Gezond & Gelukkig</h3></div>
+                    <div class="card-content">
+                        <a href="https://www.notion.so/Gezond-Gelukkig-2cd2b30bf213815792e1f5b2051ab36e" target="_blank" class="list-item">
+                            <img src="https://www.google.com/s2/favicons?domain=notion.so&sz=32" alt="Notion Icon"> Werkomgeving
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-column" id="col-2">
+                <div class="card" id="card-social" draggable="true">
+                    <div class="card-header"><h3><span data-i18n="social">Social</span></h3></div>
+                    <div class="card-content">
+                        <a href="https://www.google.com" target="_blank" class="list-item"><img src="https://www.google.com/s2/favicons?domain=google.com&sz=32"> Google</a>
+                        <a href="https://www.youtube.com" target="_blank" class="list-item"><img src="https://www.youtube.com/favicon.ico"> YouTube</a>
+                        <a href="https://www.linkedin.com" target="_blank" class="list-item"><img src="https://static.licdn.com/sc/h/al2o9zrvru7aqj8e1x2rzsrca"> LinkedIn</a>
+                        <a href="https://gemini.google.com" target="_blank" class="list-item"><img src="https://www.google.com/s2/favicons?domain=gemini.google.com&sz=64"> Gemini</a>
+                    </div>
+                </div>
+                
+                <div class="card chat-card" id="card-chat" draggable="true">
+                    <div class="card-header header-with-action" style="flex-wrap: wrap; gap: 5px;">
+                        <h3><i class="fa-solid fa-comments" style="color:#2ecc71; margin-right:8px;"></i> <span data-i18n="global_chat">Chat</span></h3>
+                        <div style="display: flex; gap: 5px; align-items: center;">
+                            <select id="chat-recipient-select" class="chat-recipient-dropdown">
+                                <option value="global">🌍 Everyone</option>
+                                </select>
+                            <div id="chat-controls" class="hidden">
+                                <button id="mute-chat-btn" title="Mute Chat (Admin Only)"><i class="fa-solid fa-microphone"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-content">
+                        <div id="chat-pinned-area" class="hidden"></div>
+                        <div id="chat-messages" class="chat-messages"></div>
+                        <div class="chat-input-area">
+                            <input type="text" id="chat-input" placeholder="Type a message...">
+                            <button id="send-chat-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-column" id="col-3">
+                
+                <div class="card" id="card-files" draggable="true">
+                    <div class="card-header header-with-action">
+                        <h3><i class="fa-solid fa-folder-open" style="color:#e67e22; margin-right:8px;"></i> File Center</h3>
+                        <button id="upload-file-btn" class="add-btn" title="Upload File"><i class="fa-solid fa-cloud-arrow-up"></i></button>
+                    </div>
+                    <div class="card-content">
+                        <div class="file-tabs">
+                            <button class="file-tab active" data-tab="public">🌍 Public</button>
+                            <button class="file-tab" data-tab="private">🔒 Private</button>
+                        </div>
+                        <ul id="file-list" class="file-list">
+                            </ul>
+                    </div>
+                </div>
+
+                <div class="card weather-card" id="card-weather" draggable="true">
+                    <div class="card-header weather-header">
+                        <div id="weather-view-mode"><h3><span data-i18n="weather_in">Weather in</span>&nbsp;<span id="location-name" class="location-clickable">Apeldoorn</span><i id="edit-weather-btn" class="fa-solid fa-pen-to-square edit-icon"></i></h3></div>
+                        <div id="weather-edit-mode" class="hidden"><input type="text" id="city-input" placeholder="City..."><button id="geo-btn"><i class="fa-solid fa-location-crosshairs"></i></button></div>
+                    </div>
+                    <div class="card-content" id="weather-content-area" title="Click to view forecast"><div class="weather-grid" id="weather-grid">Loading...</div></div>
+                </div>
+                
+                <div class="card" id="card-prod" draggable="true">
+                    <div class="card-header"><h3><span data-i18n="productivity">Productivity</span></h3></div>
+                    <div class="card-content">
+                        <a href="https://www.notion.so" target="_blank" class="list-item">
+                            <img src="https://www.google.com/s2/favicons?domain=notion.so&sz=32"> Notion
+                        </a>
+                        <a href="https://trello.com" target="_blank" class="list-item">
+                            <img src="https://www.google.com/s2/favicons?domain=trello.com&sz=32"> Trello
+                        </a>
+                        <a href="https://outlook.live.com" target="_blank" class="list-item">
+                            <img src="https://www.google.com/s2/favicons?domain=outlook.live.com&sz=32"> Outlook
+                        </a>
+                        <a href="https://onedrive.live.com" target="_blank" class="list-item">
+                            <img src="https://www.google.com/s2/favicons?domain=onedrive.live.com&sz=32"> OneDrive
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-column" id="col-4">
+                <div class="card" id="card-tasks" draggable="true">
+                    <div class="card-header header-with-action">
+                        <h3><i class="fa-solid fa-cloud" style="color:#3498db; margin-right:8px;"></i> <span data-i18n="tasks">Tasks</span></h3>
+                        <button id="add-task-toggle" class="add-btn"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div id="new-task-area" class="input-area hidden">
+                        <input type="text" id="new-task-input" placeholder="New task...">
+                        <button id="confirm-add-task" class="confirm-btn" data-i18n="add">Add</button>
+                    </div>
+                    <div class="card-content">
+                        <div class="progress-container">
+                            <div class="progress-info"><span data-i18n="progress">Progress</span><span id="progress-text">0%</span></div>
+                            <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%;"></div></div>
+                        </div>
+                        <ul class="task-list" id="task-list"></ul>
+                    </div>
+                </div>
+                <div class="card" id="card-notes" draggable="true">
+                    <div class="card-header"><h3><i class="fa-solid fa-pen-to-square" style="color:#f1c40f; margin-right:8px;"></i> <span data-i18n="quick_notes">Quick Notes</span></h3></div>
+                    <div class="card-content"><textarea id="quick-notes" class="notepad-area" placeholder="Private notes..."></textarea></div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="projectscript.js"></script>
+</body>
+</html>
